@@ -5,7 +5,7 @@ type State int
 
 const (
 	// StatePending is the state of a task when it is pending
-	StatePending = iota
+	StatePending State = iota
 	// StateRunning is the state of a task when it is running
 	StateRunning
 	// StateSucceeded is the state of a task when it succeeded

@@ -3,7 +3,6 @@ package tache
 import (
 	"container/list"
 	"context"
-	"errors"
 	"fmt"
 	"log"
 	"sync"
@@ -14,11 +13,22 @@ type Worker[T Task] struct {
 	ID int
 }
 
+func isCanceled(ctx context.Context) bool {
+	select {
+	case <-ctx.Done():
+		return true
+	default:
+		return false
+	}
+}
+
 // Execute executes the task
 func (w Worker[T]) Execute(task T) {
 	onError := func(err error) {
 		task.SetErr(err)
-		if errors.Is(err, context.Canceled) {
+		finalState := StateFailed
+		if isCanceled(task.Ctx()) {
+			finalState = StateCanceled
 			task.SetState(StateCanceled)
 		} else {
 			task.SetState(StateErrored)
@@ -28,7 +38,7 @@ func (w Worker[T]) Execute(task T) {
 				task.SetState(StateFailing)
 				hook.OnFailed()
 			}
-			task.SetState(StateFailed)
+			task.SetState(finalState)
 		}
 	}
 	// Retry immediately in the same worker until success or max retry exhausted

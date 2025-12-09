@@ -73,8 +73,14 @@ func (b *Base) SetRetry(retry int, maxRetry int) {
 }
 
 func (b *Base) Cancel() {
-	b.SetState(StateCanceling)
-	b.cancel()
+	switch b.State {
+	case StateSucceeded, StateCanceled, StateFailed:
+		return
+	}
+	if !isCanceled(b.ctx) {
+		b.SetState(StateCanceling)
+		b.cancel()
+	}
 }
 
 func (b *Base) Ctx() context.Context {
